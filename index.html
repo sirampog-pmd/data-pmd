@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Statistik PMD - Kec. Sirampog</title>
+	<link rel="icon" type="image/svg+xml" href="https://kaligiri-maju.com/favicon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -37,7 +38,7 @@
 
         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
-                <h2 class="text-lg font-bold text-gray-800">Pilih Wilayah Desa Binaan</h2>
+                <h2 class="text-lg font-bold text-gray-800">Pilih Desa </h2>
                 <p class="text-sm text-gray-500">Pilih salah satu desa untuk melihat detail APBDesa, SDGs, Stunting, dan Kependudukan.</p>
             </div>
             <div>
@@ -46,11 +47,12 @@
                     <option>Memuat data...</option>
                 </select>
             </div>
-        </div>
-		<!-- Filter Tahun -->
+        <!--</div>
+		
 		<div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4">
+		-->
 			<div>
-				<h2 class="text-lg font-bold text-gray-800">Filter Tahun Anggaran</h2>
+				<h2 class="text-lg font-bold text-gray-800">Tahun Anggaran</h2>
 				<p class="text-sm text-gray-500">Pilih tahun untuk menampilkan data APBDesa, SDGs, dan lainnya sesuai tahun tersebut.</p>
 			</div>
 			<div class="flex items-center gap-2">
@@ -334,21 +336,15 @@
 		
         // -------------------- Ambil data dari Google Sheet --------------------
         let daftarTahun = [];
+		let isFirstLoad = true; // flag untuk loading pertama
 
 		async function fetchData() {
 			try {
 				setStatusBadge('loading', 'Memuat data...');
 				const tahunSelect = document.getElementById('tahunSelect');
-				const tahun = tahunSelect.value || '';
+				const tahunDipilih = tahunSelect.value; 
+				let tahunRequest = tahunDipilih;
 
-				const url = API_URL + '?action=read' + (tahun ? '&tahun=' + encodeURIComponent(tahun) : '');
-				const res = await fetch(url);
-				if (!res.ok) throw new Error('HTTP ' + res.status);
-				const rows = await res.json();
-
-				if (!Array.isArray(rows)) throw new Error(rows.error || 'Gagal memuat data');
-
-				// Isi dropdown tahun sekali saja (dari data tanpa filter)
 				if (daftarTahun.length === 0) {
 					const allRes = await fetch(API_URL + '?action=read');
 					const allRows = await allRes.json();
@@ -356,18 +352,45 @@
 						const setTahun = new Set();
 						allRows.forEach(r => { if (r.tahun) setTahun.add(String(r.tahun)); });
 						daftarTahun = Array.from(setTahun).sort().reverse();
+
 						tahunSelect.innerHTML = '<option value="">Semua Tahun</option>' +
 							daftarTahun.map(t => `<option value="${t}">${t}</option>`).join('');
-						tahunSelect.value = tahun;
+
+						if (isFirstLoad) {
+							const tahunSekarang = String(new Date().getFullYear());
+							if (daftarTahun.includes(tahunSekarang)) {
+								tahunSelect.value = tahunSekarang;
+								tahunRequest = tahunSekarang;
+							} else if (daftarTahun.length > 0) {
+								tahunSelect.value = daftarTahun[0];
+								tahunRequest = daftarTahun[0];
+							} else {
+								tahunSelect.value = '';
+								tahunRequest = '';
+							}
+							isFirstLoad = false;
+						} else {
+							tahunSelect.value = tahunDipilih;
+							tahunRequest = tahunDipilih;
+						}
 					}
 				}
+
+				const url = API_URL + '?action=read' +
+					(tahunRequest ? '&tahun=' + encodeURIComponent(tahunRequest) : '');
+				const res = await fetch(url);
+				if (!res.ok) throw new Error('HTTP ' + res.status);
+				const rows = await res.json();
+
+				if (!Array.isArray(rows)) throw new Error(rows.error || 'Gagal memuat data');
 
 				dataDesaSirampog = buildDataObject(rows);
 				populateDropdown();
 				renderTabelRekap();
 				renderTabelBumdesa();
 				updateDashboard();
-				setStatusBadge('ok', 'Data Real-Time dari Google Sheets' + (tahun ? ' • Tahun ' + tahun : ''));
+				setStatusBadge('ok', 'Data Real-Time dari Google Sheets' +
+					(tahunRequest ? ' • Tahun ' + tahunRequest : ''));
 			} catch (err) {
 				console.error(err);
 				setStatusBadge('error', 'Gagal memuat data');
@@ -612,7 +635,7 @@
                 const opt = document.createElement('option');
                 opt.value = desa;
                 opt.textContent = desa === 'Semua Desa'
-                    ? '-- Semua Desa (Akumulasi Kecamatan) --'
+                    ? '-- Semua Desa --'
                     : 'Desa ' + desa;
                 selectEl.appendChild(opt);
             }
