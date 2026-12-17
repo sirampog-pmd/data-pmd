@@ -39,7 +39,7 @@
                 </button>
             </form>
             <p class="text-center text-xs text-gray-400 mt-4">
-                <a href="http://sirampog-pmd.github.io/data-pmd/" class="hover:text-emerald-600"><i class="fa-solid fa-arrow-left mr-1"></i>Kembali ke Dashboard</a>
+                <a href="statistics_pmd.html" class="hover:text-emerald-600"><i class="fa-solid fa-arrow-left mr-1"></i>Kembali ke Dashboard</a>
             </p>
         </div>
     </div>
@@ -134,7 +134,13 @@
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
 					<div>
 						<label class="block text-xs font-semibold text-gray-600 mb-1">Nama Desa *</label>
-						<input type="text" id="f_desa" required class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+						<select id="f_desa" required onchange="toggleDesaLainnya()"
+							class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-emerald-500 focus:border-emerald-500">
+							<option value="">- Pilih Desa -</option>
+							<!-- Diisi via JS -->
+						</select>
+						<input type="text" id="f_desa_lainnya" placeholder="Tulis nama desa lainnya..."
+							class="hidden mt-2 w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-emerald-500 focus:border-emerald-500">
 					</div>
 					<div>
 						<label class="block text-xs font-semibold text-gray-600 mb-1">Tahun *</label>
@@ -425,7 +431,22 @@
         let token = localStorage.getItem('pmd_token') || '';
         let adminUser = localStorage.getItem('pmd_user') || '';
         let dataDesa = [];
-        let deleteTarget = '';
+		
+		const DAFTAR_DESA_SIRAMPOG = [
+			'Batursari',
+			'Benda',
+			'Buniwah',
+			'Dawuhan',
+			'Igirklanceng',
+			'Kaligiri',
+			'Kaliloka',
+			'Manggis',
+			'Mendala',
+			'Mlayang',
+			'Plompong',
+			'Sridadi',
+			'Wanareja'
+		];
 
         // Field yang ada di form
         const FORM_FIELDS = [
@@ -603,6 +624,7 @@
         window.onload = function() {
             if (token) {
                 showAdminView();
+				populateDesaDropdown();
                 loadData();
             } else {
                 showLoginView();
@@ -738,11 +760,11 @@
 						<td class="p-3 text-purple-600 font-semibold">${Number(d.dtsTotal)||0}</td>
 						<td class="p-3">${toStr(d.namaBumdesa) || '-'}</td>
 						<td class="p-3 text-center whitespace-nowrap">
-							<button onclick="openModal('edit', '${escapeAttr(toStr(d.desa))}')"
+							<button onclick="openModal('edit', '${escapeAttr(toStr(d.desa))}', '${escapeAttr(toStr(d.tahun))}')"
 								class="text-emerald-600 hover:text-emerald-800 px-2 py-1" title="Edit">
 								<i class="fa-solid fa-pen"></i>
 							</button>
-							<button onclick="openDeleteModal('${escapeAttr(toStr(d.desa))}')"
+							<button onclick="openDeleteModal('${escapeAttr(toStr(d.desa))}', '${escapeAttr(toStr(d.tahun))}')"
 								class="text-rose-600 hover:text-rose-800 px-2 py-1" title="Hapus">
 								<i class="fa-solid fa-trash"></i>
 							</button>
@@ -758,7 +780,7 @@
         }
 
         // -------------------- Modal CRUD --------------------
-        function openModal(mode, desaName) {
+        function openModal(mode, desaName, tahun) {
 			const modal = document.getElementById('modalOverlay');
 			const title = document.getElementById('modalTitle');
 			const form = document.getElementById('desaForm');
@@ -766,12 +788,22 @@
 			form.reset();
 			document.getElementById('formMode').value = mode;
 
+			const selDesa = document.getElementById('f_desa');
+			const inpLainnya = document.getElementById('f_desa_lainnya');
+			inpLainnya.classList.add('hidden');
+			inpLainnya.required = false;
+			inpLainnya.value = '';
+
 			if (mode === 'create') {
 				title.textContent = 'Tambah Desa Baru';
-				document.getElementById('f_desa').readOnly = false;
-				document.getElementById('f_tahun').value = new Date().getFullYear();
+				selDesa.disabled = false;
+				selDesa.value = '';
+				// Default tahun = tahun sekarang
+				const elTahun = document.getElementById('f_tahun');
+				if (elTahun) elTahun.value = new Date().getFullYear();
+
 				FORM_FIELDS.forEach(f => {
-					if (f === 'desa' || f === 'status' || f === 'indeksDesa' ||
+					if (f === 'desa' || f === 'tahun' || f === 'status' || f === 'indeksDesa' ||
 						f === 'namaBumdesa' || f === 'statusPemeringkatan' || f === 'taggingJSON') return;
 					const el = document.getElementById('f_' + f);
 					if (el && el.type === 'number') el.value = 0;
@@ -780,13 +812,29 @@
 				addTaggingRow({});
 			} else {
 				title.textContent = 'Edit Data Desa';
-				const d = dataDesa.find(x => String(x.desa) === String(desaName));
+				const d = dataDesa.find(x =>
+					String(x.desa) === String(desaName) &&
+					(tahun === undefined || String(x.tahun) === String(tahun))
+				);
 				if (!d) return;
+
+				// Set dropdown: jika desa ada di daftar, pilih; jika tidak, pilih "Lainnya" dan isi manual
+				const namaDesa = String(d.desa || '');
+				if (DAFTAR_DESA_SIRAMPOG.includes(namaDesa)) {
+					selDesa.value = namaDesa;
+				} else {
+					selDesa.value = '__LAINNYA__';
+					inpLainnya.classList.remove('hidden');
+					inpLainnya.value = namaDesa;
+				}
+				selDesa.disabled = true; // nama desa tidak bisa diubah saat edit
+
 				FORM_FIELDS.forEach(f => {
+					if (f === 'desa') return; // sudah di-handle
 					const el = document.getElementById('f_' + f);
 					if (el) el.value = d[f] !== undefined && d[f] !== null ? d[f] : '';
 				});
-				document.getElementById('f_desa').readOnly = true;
+
 				populateTaggingRows(d.taggingJSON || d.tagging || []);
 			}
 			modal.classList.remove('hidden');
@@ -806,7 +854,8 @@
 			// Kumpulkan data field biasa
 			const data = {};
 			FORM_FIELDS.forEach(f => {
-				if (f === 'taggingJSON') return; // di-handle terpisah
+				if (f === 'taggingJSON') return;
+				if (f === 'desa') return; // di-handle terpisah
 				const el = document.getElementById('f_' + f);
 				if (!el) return;
 				let val = el.value;
@@ -814,11 +863,13 @@
 				data[f] = val;
 			});
 
-			if (!data.desa) {
-				errEl.textContent = 'Nama desa wajib diisi';
+			const namaDesa = getNilaiDesa();
+			if (!namaDesa) {
+				errEl.textContent = 'Nama desa wajib dipilih/diisi';
 				errEl.classList.remove('hidden');
 				return;
 			}
+			data.desa = namaDesa;
 
 			// Konversi baris tagging -> JSON string
 			const taggingArr = collectTaggingRows();
@@ -854,44 +905,105 @@
 		});
 
         // -------------------- Hapus --------------------
-        function openDeleteModal(desaName) {
-            deleteTarget = desaName;
-            document.getElementById('deleteDesaName').textContent = desaName;
-            document.getElementById('deleteOverlay').classList.remove('hidden');
-        }
+        let deleteTarget = '';
+		let deleteTargetTahun = '';
 
-        function closeDeleteModal() {
-            document.getElementById('deleteOverlay').classList.add('hidden');
-            deleteTarget = '';
-        }
+		function openDeleteModal(desaName, tahun) {
+			deleteTarget = toStr(desaName);
+			deleteTargetTahun = toStr(tahun);
+			const label = deleteTarget + (deleteTargetTahun ? ' (Tahun ' + deleteTargetTahun + ')' : '');
+			document.getElementById('deleteDesaName').textContent = label;
+			document.getElementById('deleteOverlay').classList.remove('hidden');
+		}
 
-        async function confirmDelete() {
-            if (!deleteTarget) return;
-            const btn = document.getElementById('deleteBtn');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menghapus...';
-            try {
-                const res = await fetch(API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'delete', token, desa: deleteTarget })
-                });
-                const result = await res.json();
-                if (!result.ok) throw new Error(result.error || 'Gagal menghapus');
-                closeDeleteModal();
-                showStatus('ok', 'Desa "' + deleteTarget + '" berhasil dihapus');
-                await loadData();
-            } catch (err) {
-                if (String(err.message).toLowerCase().includes('sesi')) {
-                    handleLogout();
-                    return;
-                }
-                showStatus('error', 'Gagal menghapus: ' + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-trash mr-1"></i>Hapus';
-            }
-        }
+		function closeDeleteModal() {
+			document.getElementById('deleteOverlay').classList.add('hidden');
+			deleteTarget = '';
+			deleteTargetTahun = '';
+		}
+
+		async function confirmDelete() {
+			if (!deleteTarget) return;
+			const btn = document.getElementById('deleteBtn');
+			const originalHtml = btn.innerHTML;
+			btn.disabled = true;
+			btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menghapus...';
+
+			try {
+				const res = await fetch(API_URL, {
+					method: 'POST',
+					headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+					body: JSON.stringify({
+						action: 'delete',
+						token: token,
+						desa: deleteTarget,
+						tahun: deleteTargetTahun
+					})
+				});
+
+				const result = await res.json();
+				if (!result.ok) throw new Error(result.error || 'Gagal menghapus data');
+
+				const pesan = 'Desa "' + deleteTarget + '"' +
+					(deleteTargetTahun ? ' (Tahun ' + deleteTargetTahun + ')' : '') +
+					' berhasil dihapus';
+
+				closeDeleteModal();
+				showStatus('ok', pesan);
+				await loadData();
+
+			} catch (err) {
+				// Jika sesi kedaluwarsa / token tidak valid, paksa logout
+				const msg = String(err.message || '').toLowerCase();
+				if (msg.includes('sesi') || msg.includes('token') || msg.includes('kedaluwarsa')) {
+					closeDeleteModal();
+					showStatus('error', 'Sesi kedaluwarsa. Silakan login ulang.');
+					handleLogout();
+					return;
+				}
+
+				showStatus('error', 'Gagal menghapus: ' + err.message);
+			} finally {
+				btn.disabled = false;
+				btn.innerHTML = originalHtml;
+			}
+		}
+		
+		function populateDesaDropdown() {
+			const sel = document.getElementById('f_desa');
+			DAFTAR_DESA_SIRAMPOG.forEach(nama => {
+				const opt = document.createElement('option');
+				opt.value = nama;
+				opt.textContent = nama;
+				sel.appendChild(opt);
+			});
+			const optLain = document.createElement('option');
+			optLain.value = '__LAINNYA__';
+			optLain.textContent = 'Lainnya...';
+			sel.appendChild(optLain);
+		}
+
+		function toggleDesaLainnya() {
+			const sel = document.getElementById('f_desa');
+			const inp = document.getElementById('f_desa_lainnya');
+			if (sel.value === '__LAINNYA__') {
+				inp.classList.remove('hidden');
+				inp.required = true;
+				inp.focus();
+			} else {
+				inp.classList.add('hidden');
+				inp.required = false;
+				inp.value = '';
+			}
+		}
+
+		function getNilaiDesa() {
+			const sel = document.getElementById('f_desa');
+			if (sel.value === '__LAINNYA__') {
+				return document.getElementById('f_desa_lainnya').value.trim();
+			}
+			return sel.value;
+		}
     </script>
 </body>
 </html>
