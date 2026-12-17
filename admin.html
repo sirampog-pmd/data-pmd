@@ -465,7 +465,6 @@
         ];
 		
 		// -------------------- Tagging Rows Helper --------------------
-		const TAGGING_SUMBER = ['dd', 'add', 'dbh', 'bkKab', 'bkProv', 'pad', 'lainnya'];
 
 		const SUMBER_DANA_LIST = [
 			{ key: 'dd', label: 'DD' },
@@ -540,18 +539,26 @@
 			const list = [];
 			rows.forEach(row => {
 				const nama = row.querySelector('.tag-nama').value.trim();
-				// Skip baris yang nama-nya kosong & semua nominal 0/kosong
-				const vals = {};
-				let adaNominal = false;
-				TAGGING_SUMBER.forEach(s => {
-					const v = row.querySelector('.tag-' + s).value;
-					const n = v === '' ? 0 : Number(v);
-					vals[s] = isNaN(n) ? 0 : n;
-					if (vals[s] !== 0) adaNominal = true;
+				const anggaranVal = row.querySelector('.tag-anggaran').value;
+				const realisasiVal = row.querySelector('.tag-realisasi').value;
+				const anggaran = anggaranVal === '' ? 0 : Number(anggaranVal);
+				const realisasi = realisasiVal === '' ? 0 : Number(realisasiVal);
+
+				const checked = [];
+				SUMBER_DANA_LIST.forEach(s => {
+					const cb = row.querySelector('.tag-sumber-' + s.key);
+					if (cb && cb.checked) checked.push(s.label);
 				});
-				if (!nama && !adaNominal) return; // skip baris kosong
-				if (!nama) return; // wajib ada nama kegiatan
-				list.push({ nama, ...vals });
+
+				if (!nama && !anggaran && !realisasi && checked.length === 0) return;
+				if (!nama) return;
+
+				list.push({
+					nama,
+					anggaran: isNaN(anggaran) ? 0 : anggaran,
+					realisasi: isNaN(realisasi) ? 0 : realisasi,
+					sumberDana: checked.join(', ')
+				});
 			});
 			return list;
 		}
