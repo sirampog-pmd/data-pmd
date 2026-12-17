@@ -520,50 +520,6 @@
 				</tr>`;
 		}
 
-		function collectTaggingRows() {
-			const rows = document.querySelectorAll('#taggingRows .tagging-row');
-			const list = [];
-			rows.forEach(row => {
-				const nama = row.querySelector('.tag-nama').value.trim();
-				const anggaranVal = row.querySelector('.tag-anggaran').value;
-				const realisasiVal = row.querySelector('.tag-realisasi').value;
-				const anggaran = anggaranVal === '' ? 0 : Number(anggaranVal);
-				const realisasi = realisasiVal === '' ? 0 : Number(realisasiVal);
-
-				const checked = [];
-				SUMBER_DANA_LIST.forEach(s => {
-					const cb = row.querySelector('.tag-sumber-' + s.key);
-					if (cb && cb.checked) checked.push(s.label);
-				});
-
-				if (!nama && !anggaran && !realisasi && checked.length === 0) return;
-				if (!nama) return;
-
-				list.push({
-					nama,
-					anggaran: isNaN(anggaran) ? 0 : anggaran,
-					realisasi: isNaN(realisasi) ? 0 : realisasi,
-					sumberDana: checked.join(', ')
-				});
-			});
-			return list;
-		}
-
-		function populateTaggingRows(taggingData) {
-			const tbody = document.getElementById('taggingRows');
-			tbody.innerHTML = '';
-			let arr = [];
-			if (Array.isArray(taggingData)) arr = taggingData;
-			else if (typeof taggingData === 'string' && taggingData.trim()) {
-				try {
-					const parsed = JSON.parse(taggingData);
-					if (Array.isArray(parsed)) arr = parsed;
-				} catch (e) { arr = []; }
-			}
-			if (arr.length === 0) addTaggingRow({});
-			else arr.forEach(t => addTaggingRow(t));
-		}
-
 		function escapeHtml(s) {
 			return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 		}
@@ -622,9 +578,9 @@
 
         // -------------------- Inisialisasi --------------------
         window.onload = function() {
-            if (token) {
+            populateDesaDropdown();
+			if (token) {
                 showAdminView();
-				populateDesaDropdown();
                 loadData();
             } else {
                 showLoginView();
@@ -793,33 +749,36 @@
 			inpLainnya.classList.add('hidden');
 			inpLainnya.required = false;
 			inpLainnya.value = '';
+			inpLainnya.disabled = false;
+			selDesa.disabled = false;
 
 			if (mode === 'create') {
 				title.textContent = 'Tambah Desa Baru';
-				selDesa.disabled = false;
 				selDesa.value = '';
-				// Default tahun = tahun sekarang
+				selDesa.dataset.originalValue = '';
 				const elTahun = document.getElementById('f_tahun');
 				if (elTahun) elTahun.value = new Date().getFullYear();
 
 				FORM_FIELDS.forEach(f => {
-					if (f === 'desa' || f === 'tahun' || f === 'status' || f === 'indeksDesa' ||
-						f === 'namaBumdesa' || f === 'statusPemeringkatan' || f === 'taggingJSON') return;
+					if (['desa','tahun','status','indeksDesa','namaBumdesa','statusPemeringkatan','taggingJSON'].includes(f)) return;
 					const el = document.getElementById('f_' + f);
 					if (el && el.type === 'number') el.value = 0;
 				});
 				populateTaggingRows([]);
-				addTaggingRow({});
 			} else {
 				title.textContent = 'Edit Data Desa';
 				const d = dataDesa.find(x =>
 					String(x.desa) === String(desaName) &&
 					(tahun === undefined || String(x.tahun) === String(tahun))
 				);
-				if (!d) return;
+				if (!d) {
+					showStatus('error', 'Data desa tidak ditemukan');
+					return;
+				}
 
-				// Set dropdown: jika desa ada di daftar, pilih; jika tidak, pilih "Lainnya" dan isi manual
 				const namaDesa = String(d.desa || '');
+				selDesa.dataset.originalValue = namaDesa; // simpan nama asli
+
 				if (DAFTAR_DESA_SIRAMPOG.includes(namaDesa)) {
 					selDesa.value = namaDesa;
 				} else {
@@ -827,10 +786,12 @@
 					inpLainnya.classList.remove('hidden');
 					inpLainnya.value = namaDesa;
 				}
-				selDesa.disabled = true; // nama desa tidak bisa diubah saat edit
+				// Kunci nama desa saat edit
+				selDesa.disabled = true;
+				inpLainnya.disabled = true;
 
 				FORM_FIELDS.forEach(f => {
-					if (f === 'desa') return; // sudah di-handle
+					if (f === 'desa') return;
 					const el = document.getElementById('f_' + f);
 					if (el) el.value = d[f] !== undefined && d[f] !== null ? d[f] : '';
 				});
@@ -841,8 +802,13 @@
 		}
 
         function closeModal() {
-            document.getElementById('modalOverlay').classList.add('hidden');
-        }
+			document.getElementById('modalOverlay').classList.add('hidden');
+			const selDesa = document.getElementById('f_desa');
+			const inpLainnya = document.getElementById('f_desa_lainnya');
+			selDesa.disabled = false;
+			inpLainnya.disabled = false;
+			selDesa.dataset.originalValue = '';
+		}
 
         document.getElementById('desaForm').addEventListener('submit', async function(e) {
 			e.preventDefault();
@@ -851,11 +817,10 @@
 			const btn = document.getElementById('submitBtn');
 			errEl.classList.add('hidden');
 
-			// Kumpulkan data field biasa
 			const data = {};
 			FORM_FIELDS.forEach(f => {
 				if (f === 'taggingJSON') return;
-				if (f === 'desa') return; // di-handle terpisah
+				if (f === 'desa') return;
 				const el = document.getElementById('f_' + f);
 				if (!el) return;
 				let val = el.value;
@@ -863,7 +828,13 @@
 				data[f] = val;
 			});
 
-			const namaDesa = getNilaiDesa();
+			// Nama desa: create → dari dropdown/input; edit → dari dataset originalValue
+			let namaDesa = '';
+			if (mode === 'create') {
+				namaDesa = getNilaiDesa();
+			} else {
+				namaDesa = document.getElementById('f_desa').dataset.originalValue || '';
+			}
 			if (!namaDesa) {
 				errEl.textContent = 'Nama desa wajib dipilih/diisi';
 				errEl.classList.remove('hidden');
@@ -871,7 +842,6 @@
 			}
 			data.desa = namaDesa;
 
-			// Konversi baris tagging -> JSON string
 			const taggingArr = collectTaggingRows();
 			data.taggingJSON = JSON.stringify(taggingArr);
 
