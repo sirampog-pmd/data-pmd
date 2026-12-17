@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - PMD Kec. Sirampog</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50 font-sans antialiased text-gray-800">
+
+    <!-- ================= LOGIN VIEW ================= -->
+    <div id="loginView" class="min-h-screen flex items-center justify-center px-4">
+        <div class="bg-white p-8 rounded-xl shadow-md border border-gray-100 w-full max-w-md">
+            <div class="text-center mb-6">
+                <div class="bg-emerald-700 text-white p-3 rounded-xl inline-block text-2xl mb-3">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h1 class="text-xl font-bold text-gray-800">Admin Panel PMD</h1>
+                <p class="text-xs text-gray-500 mt-1">Kecamatan Sirampog, Kab. Brebes</p>
+            </div>
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Username</label>
+                    <input type="text" id="loginUsername" required
+                        class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-emerald-500 focus:border-emerald-500"
+                        placeholder="Masukkan username">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Password</label>
+                    <input type="password" id="loginPassword" required
+                        class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-emerald-500 focus:border-emerald-500"
+                        placeholder="Masukkan password">
+                </div>
+                <div id="loginError" class="hidden bg-rose-50 text-rose-600 text-xs p-2.5 rounded-lg border border-rose-200"></div>
+                <button type="submit" id="loginBtn"
+                    class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+                    <i class="fa-solid fa-right-to-bracket mr-1"></i> Login
+                </button>
+            </form>
+            <p class="text-center text-xs text-gray-400 mt-4">
+                <a href="http://sirampog-pmd.github.io/data-pmd/" class="hover:text-emerald-600"><i class="fa-solid fa-arrow-left mr-1"></i>Kembali ke Dashboard</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- ================= ADMIN VIEW ================= -->
+    <div id="adminView" class="hidden min-h-screen">
+        <!-- Header -->
+        <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-white text-emerald-700 p-2 rounded-lg font-bold text-lg">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold">Admin Panel PMD</h1>
+                        <p class="text-xs text-emerald-200">Kec. Sirampog • CRUD Data Desa</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span id="adminName" class="text-xs bg-emerald-800 px-3 py-1.5 rounded-full"></span>
+                    <button onclick="handleLogout()"
+                        class="text-xs bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg font-medium transition">
+                        <i class="fa-solid fa-right-from-bracket mr-1"></i>Logout
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 py-6 space-y-5">
+
+            <!-- Toolbar -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-3">
+                <div>
+                    <h2 class="text-md font-bold text-gray-800">Manajemen Data Desa</h2>
+                    <p class="text-xs text-gray-500">Tambah, edit, atau hapus data desa binaan.</p>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <input type="text" id="searchInput" oninput="renderTable()" placeholder="Cari desa..."
+                        class="border border-gray-300 rounded-lg p-2 text-sm w-full sm:w-56 focus:ring-emerald-500 focus:border-emerald-500">
+                    <button onclick="openModal('create')"
+                        class="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-4 py-2 rounded-lg whitespace-nowrap transition">
+                        <i class="fa-solid fa-plus mr-1"></i>Tambah
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status badge -->
+            <div id="adminStatus" class="hidden text-xs p-3 rounded-lg"></div>
+
+            <!-- Tabel -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm text-gray-600">
+                        <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
+                            <tr>
+                                <th class="p-3">Desa</th>
+								<th class="p-3">Tahun</th>
+                                <th class="p-3">Status</th>
+                                <th class="p-3">Indeks</th>
+                                <th class="p-3">L / P</th>
+                                <th class="p-3">Stunting</th>
+                                <th class="p-3">ATS</th>
+                                <th class="p-3">DTS</th>
+                                <th class="p-3">BUMDesa</th>
+                                <th class="p-3 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100" id="adminTableBody">
+                            <tr><td colspan="9" class="p-4 text-center text-gray-400">Memuat data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="p-3 border-t border-gray-100 text-xs text-gray-500" id="tableFooter"></div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ================= MODAL FORM ================= -->
+    <div id="modalOverlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            <div class="p-5 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white">
+                <h3 id="modalTitle" class="text-md font-bold text-gray-800">Tambah Desa</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="desaForm" class="p-5 space-y-4">
+                <input type="hidden" id="formMode" value="create">
+
+                <!-- Identitas -->
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+					<div>
+						<label class="block text-xs font-semibold text-gray-600 mb-1">Nama Desa *</label>
+						<input type="text" id="f_desa" required class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+					</div>
+					<div>
+						<label class="block text-xs font-semibold text-gray-600 mb-1">Tahun *</label>
+						<input type="number" id="f_tahun" required min="2000" max="2100" 
+							class="w-full border border-gray-300 rounded-lg p-2 text-sm" placeholder="contoh: 2026">
+					</div>
+					<div>
+						<label class="block text-xs font-semibold text-gray-600 mb-1">Status Perkembangan</label>
+						<input type="text" id="f_status" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+					</div>
+					<div>
+						<label class="block text-xs font-semibold text-gray-600 mb-1">Status Indeks Desa</label>
+						<select id="f_indeksDesa" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+							<option value="">- Pilih -</option>
+							<option value="Mandiri">Mandiri</option>
+							<option value="Maju">Maju</option>
+							<option value="Berkembang">Berkembang</option>
+							<option value="Tertinggal">Tertinggal</option>
+							<option value="Sangat Tertinggal">Sangat Tertinggal</option>
+						</select>
+					</div>
+				</div>
+
+                <!-- Demografi -->
+                <div class="border-t pt-3">
+                    <p class="text-xs font-bold text-emerald-700 mb-2 uppercase">Demografi & Kesehatan</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Penduduk L</label>
+                            <input type="number" id="f_pendudukL" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Penduduk P</label>
+                            <input type="number" id="f_pendudukP" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Perangkat Desa</label>
+                            <input type="number" id="f_perangkatTotal" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Posyandu</label>
+                            <input type="number" id="f_posyanduTotal" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Stunting</label>
+                            <input type="number" id="f_stuntingTotal" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">ATS</label>
+                            <input type="number" id="f_atsTotal" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">DTS</label>
+                            <input type="number" id="f_dtsTotal" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- APBDes Bidang -->
+                <div class="border-t pt-3">
+                    <p class="text-xs font-bold text-emerald-700 mb-2 uppercase">APBDesa Per Bidang (Juta Rp)</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Pemerintahan</label>
+                            <input type="number" step="0.01" id="f_apb1" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Pembangunan</label>
+                            <input type="number" step="0.01" id="f_apb2" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Pembinaan</label>
+                            <input type="number" step="0.01" id="f_apb3" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Pemberdayaan</label>
+                            <input type="number" step="0.01" id="f_apb4" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Bencana/Darurat</label>
+                            <input type="number" step="0.01" id="f_apb5" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SDGs -->
+                <div class="border-t pt-3">
+                    <p class="text-xs font-bold text-emerald-700 mb-2 uppercase">Skor SDGs (0-100)</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Tanpa Kemiskinan</label>
+                            <input type="number" step="0.01" id="f_sdgs1" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Sehat & Sejahtera</label>
+                            <input type="number" step="0.01" id="f_sdgs2" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Pendidikan</label>
+                            <input type="number" step="0.01" id="f_sdgs3" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Lingkungan</label>
+                            <input type="number" step="0.01" id="f_sdgs4" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Kelembagaan</label>
+                            <input type="number" step="0.01" id="f_sdgs5" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sumber Dana Anggaran -->
+                <div class="border-t pt-3">
+                    <p class="text-xs font-bold text-emerald-700 mb-2 uppercase">Sumber Dana — Anggaran (Juta Rp)</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">DD</label>
+                            <input type="number" step="0.01" id="f_ddAnggaran" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">ADD</label>
+                            <input type="number" step="0.01" id="f_addAnggaran" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">DBH</label>
+                            <input type="number" step="0.01" id="f_dbhAnggaran" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">BK Kab</label>
+                            <input type="number" step="0.01" id="f_bkKabAnggaran" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">BK Prov</label>
+                            <input type="number" step="0.01" id="f_bkProvAnggaran" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">PAD</label>
+                            <input type="number" step="0.01" id="f_padAnggaran" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Lainnya</label>
+                            <input type="number" step="0.01" id="f_lainnyaAnggaran" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sumber Dana Realisasi -->
+                <div class="border-t pt-3">
+                    <p class="text-xs font-bold text-emerald-700 mb-2 uppercase">Sumber Dana — Realisasi (Juta Rp)</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">DD</label>
+                            <input type="number" step="0.01" id="f_ddRealisasi" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">ADD</label>
+                            <input type="number" step="0.01" id="f_addRealisasi" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">DBH</label>
+                            <input type="number" step="0.01" id="f_dbhRealisasi" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">BK Kab</label>
+                            <input type="number" step="0.01" id="f_bkKabRealisasi" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">BK Prov</label>
+                            <input type="number" step="0.01" id="f_bkProvRealisasi" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">PAD</label>
+                            <input type="number" step="0.01" id="f_padRealisasi" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Lainnya</label>
+                            <input type="number" step="0.01" id="f_lainnyaRealisasi" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BUMDesa -->
+                <div class="border-t pt-3">
+                    <p class="text-xs font-bold text-emerald-700 mb-2 uppercase">BUMDesa</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Nama BUMDesa</label>
+                            <input type="text" id="f_namaBumdesa" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Status Pemeringkatan</label>
+                            <select id="f_statusPemeringkatan" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                                <option value="">- Pilih -</option>
+                                <option value="Maju">Maju</option>
+                                <option value="Berkembang">Berkembang</option>
+                                <option value="Dasar">Dasar</option>
+                                <option value="Belum">Belum</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Total Aset (Juta Rp)</label>
+                            <input type="number" step="0.01" id="f_totalAsetBumdesa" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Penyertaan Modal Desa (Juta Rp)</label>
+                            <input type="number" step="0.01" id="f_penyertaanModalDesa" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Laba Bersih (Juta Rp)</label>
+                            <input type="number" step="0.01" id="f_labaBersihBumdesa" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">PAD / Kontribusi (Juta Rp)</label>
+                            <input type="number" step="0.01" id="f_padBumdesa" class="w-full border border-gray-300 rounded-lg p-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+				<!-- Tagging Kegiatan & Sumber Dana -->
+				<div class="border-t pt-3">
+					<div class="flex justify-between items-center mb-2">
+						<p class="text-xs font-bold text-emerald-700 uppercase">Tagging Kegiatan & Sumber Dana (Juta Rp)</p>
+						<button type="button" onclick="addTaggingRow()"
+							class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-medium">
+							<i class="fa-solid fa-plus mr-1"></i>Tambah Kegiatan
+						</button>
+					</div>
+					<div class="overflow-x-auto border border-gray-200 rounded-lg">
+						<table class="w-full text-xs text-gray-600">
+							<thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
+								<tr>
+									<th class="p-2 text-left">Nama Kegiatan</th>
+									<th class="p-2 text-right">Besar Anggaran</th>
+									<th class="p-2 text-right">Realisasi</th>
+									<th class="p-2 text-left">Sumber Dana</th>
+									<th class="p-2 text-center">Aksi</th>
+								</tr>
+							</thead>
+							<tbody id="taggingRows"></tbody>
+						</table>
+					</div>
+					<p class="text-[10px] text-gray-400 mt-1">Centang sumber dana yang digunakan. Nominal dalam Juta Rp.</p>
+					<input type="hidden" id="f_taggingJSON" value="[]">
+				</div>
+
+                <div id="formError" class="hidden bg-rose-50 text-rose-600 text-xs p-2.5 rounded-lg border border-rose-200"></div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t">
+                    <button type="button" onclick="closeModal()"
+                        class="px-4 py-2 text-sm rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50">Batal</button>
+                    <button type="submit" id="submitBtn"
+                        class="px-4 py-2 text-sm rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">
+                        <i class="fa-solid fa-save mr-1"></i>Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL KONFIRMASI HAPUS ================= -->
+    <div id="deleteOverlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5">
+            <div class="text-center">
+                <div class="bg-rose-100 text-rose-600 p-3 rounded-full inline-block text-xl mb-3">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="text-md font-bold text-gray-800">Hapus Desa?</h3>
+                <p class="text-sm text-gray-500 mt-1">Data desa <span id="deleteDesaName" class="font-semibold text-gray-800"></span> akan dihapus permanen.</p>
+            </div>
+            <div class="flex gap-2 mt-5">
+                <button onclick="closeDeleteModal()"
+                    class="flex-1 px-4 py-2 text-sm rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50">Batal</button>
+                <button onclick="confirmDelete()" id="deleteBtn"
+                    class="flex-1 px-4 py-2 text-sm rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold">
+                    <i class="fa-solid fa-trash mr-1"></i>Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================================
+        // GANTI URL DI BAWAH DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+        // ==========================================================
+        const API_URL = 'https://script.google.com/macros/s/AKfycbyMSrnEHSY5eU2UpxacF6_Z-x1X9JANVX9VtH9YhDsScuFSwZzbAWVammrACfTToParzw/exec';
+
+        let token = localStorage.getItem('pmd_token') || '';
+        let adminUser = localStorage.getItem('pmd_user') || '';
+        let dataDesa = [];
+        let deleteTarget = '';
+
+        // Field yang ada di form
+        const FORM_FIELDS = [
+            'desa','tahun','status','indeksDesa',
+            'pendudukL','pendudukP','perangkatTotal','posyanduTotal',
+            'stuntingTotal','atsTotal','dtsTotal',
+            'apb1','apb2','apb3','apb4','apb5',
+            'sdgs1','sdgs2','sdgs3','sdgs4','sdgs5',
+            'ddAnggaran','addAnggaran','dbhAnggaran','bkKabAnggaran',
+            'bkProvAnggaran','padAnggaran','lainnyaAnggaran',
+            'ddRealisasi','addRealisasi','dbhRealisasi','bkKabRealisasi',
+            'bkProvRealisasi','padRealisasi','lainnyaRealisasi',
+            'namaBumdesa','statusPemeringkatan','totalAsetBumdesa',
+            'penyertaanModalDesa','labaBersihBumdesa','padBumdesa',
+            'taggingJSON'
+        ];
+		
+		// -------------------- Tagging Rows Helper --------------------
+		const TAGGING_SUMBER = ['dd', 'add', 'dbh', 'bkKab', 'bkProv', 'pad', 'lainnya'];
+
+		const SUMBER_DANA_LIST = [
+			{ key: 'dd', label: 'DD' },
+			{ key: 'add', label: 'ADD' },
+			{ key: 'dbh', label: 'DBH' },
+			{ key: 'bkKab', label: 'BK Kab' },
+			{ key: 'bkProv', label: 'BK Prov' },
+			{ key: 'pad', label: 'PAD' },
+			{ key: 'lainnya', label: 'Lainnya' }
+		];
+
+		function taggingRowHtml(t) {
+			t = t || {};
+			const numVal = (v) => (v === undefined || v === null || v === '' ? '' : Number(v));
+			const sumberStr = (t.sumberDana || '').toString();
+			const activeList = sumberStr ? sumberStr.split(',').map(s => s.trim().toLowerCase()) : [];
+
+			const checks = SUMBER_DANA_LIST.map(s => {
+				const isChecked = activeList.some(a =>
+					a === s.label.toLowerCase() || a === s.key.toLowerCase()
+				);
+				return `
+					<label class="inline-flex items-center mr-2 mb-1 text-[10px] cursor-pointer">
+						<input type="checkbox" class="tag-sumber-${s.key} mr-1" ${isChecked ? 'checked' : ''}>
+						<span>${s.label}</span>
+					</label>`;
+			}).join('');
+
+			return `
+				<tr class="tagging-row border-t border-gray-100">
+					<td class="p-1.5">
+						<input type="text" class="tag-nama w-40 border border-gray-300 rounded px-2 py-1 text-xs"
+							placeholder="Nama kegiatan" value="${escapeHtml(t.nama || '')}">
+					</td>
+					<td class="p-1.5">
+						<input type="number" step="0.01" class="tag-anggaran w-24 border border-gray-300 rounded px-2 py-1 text-xs text-right"
+							value="${numVal(t.anggaran)}">
+					</td>
+					<td class="p-1.5">
+						<input type="number" step="0.01" class="tag-realisasi w-24 border border-gray-300 rounded px-2 py-1 text-xs text-right"
+							value="${numVal(t.realisasi)}">
+					</td>
+					<td class="p-1.5">
+						<div class="flex flex-wrap">${checks}</div>
+					</td>
+					<td class="p-1.5 text-center">
+						<button type="button" onclick="removeTaggingRow(this)"
+							class="text-rose-600 hover:text-rose-800" title="Hapus baris">
+							<i class="fa-solid fa-xmark"></i>
+						</button>
+					</td>
+				</tr>`;
+		}
+
+		function collectTaggingRows() {
+			const rows = document.querySelectorAll('#taggingRows .tagging-row');
+			const list = [];
+			rows.forEach(row => {
+				const nama = row.querySelector('.tag-nama').value.trim();
+				const anggaranVal = row.querySelector('.tag-anggaran').value;
+				const realisasiVal = row.querySelector('.tag-realisasi').value;
+				const anggaran = anggaranVal === '' ? 0 : Number(anggaranVal);
+				const realisasi = realisasiVal === '' ? 0 : Number(realisasiVal);
+
+				const checked = [];
+				SUMBER_DANA_LIST.forEach(s => {
+					const cb = row.querySelector('.tag-sumber-' + s.key);
+					if (cb && cb.checked) checked.push(s.label);
+				});
+
+				if (!nama && !anggaran && !realisasi && checked.length === 0) return;
+				if (!nama) return;
+
+				list.push({
+					nama,
+					anggaran: isNaN(anggaran) ? 0 : anggaran,
+					realisasi: isNaN(realisasi) ? 0 : realisasi,
+					sumberDana: checked.join(', ')
+				});
+			});
+			return list;
+		}
+
+		function populateTaggingRows(taggingData) {
+			const tbody = document.getElementById('taggingRows');
+			tbody.innerHTML = '';
+			let arr = [];
+			if (Array.isArray(taggingData)) arr = taggingData;
+			else if (typeof taggingData === 'string' && taggingData.trim()) {
+				try {
+					const parsed = JSON.parse(taggingData);
+					if (Array.isArray(parsed)) arr = parsed;
+				} catch (e) { arr = []; }
+			}
+			if (arr.length === 0) addTaggingRow({});
+			else arr.forEach(t => addTaggingRow(t));
+		}
+
+		function escapeHtml(s) {
+			return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+		}
+
+		function addTaggingRow(t) {
+			const tbody = document.getElementById('taggingRows');
+			tbody.insertAdjacentHTML('beforeend', taggingRowHtml(t));
+		}
+
+		function removeTaggingRow(btn) {
+			const row = btn.closest('tr');
+			if (row) row.remove();
+		}
+
+		// Kumpulkan baris tagging dari form -> array of object
+		function collectTaggingRows() {
+			const rows = document.querySelectorAll('#taggingRows .tagging-row');
+			const list = [];
+			rows.forEach(row => {
+				const nama = row.querySelector('.tag-nama').value.trim();
+				// Skip baris yang nama-nya kosong & semua nominal 0/kosong
+				const vals = {};
+				let adaNominal = false;
+				TAGGING_SUMBER.forEach(s => {
+					const v = row.querySelector('.tag-' + s).value;
+					const n = v === '' ? 0 : Number(v);
+					vals[s] = isNaN(n) ? 0 : n;
+					if (vals[s] !== 0) adaNominal = true;
+				});
+				if (!nama && !adaNominal) return; // skip baris kosong
+				if (!nama) return; // wajib ada nama kegiatan
+				list.push({ nama, ...vals });
+			});
+			return list;
+		}
+
+		// Isi baris tagging dari JSON string / array (saat edit)
+		function populateTaggingRows(taggingData) {
+			const tbody = document.getElementById('taggingRows');
+			tbody.innerHTML = '';
+			let arr = [];
+			if (Array.isArray(taggingData)) arr = taggingData;
+			else if (typeof taggingData === 'string' && taggingData.trim()) {
+				try {
+					const parsed = JSON.parse(taggingData);
+					if (Array.isArray(parsed)) arr = parsed;
+				} catch (e) { arr = []; }
+			}
+			if (arr.length === 0) {
+				// Tambah 1 baris kosong supaya admin mudah mulai
+				addTaggingRow({});
+			} else {
+				arr.forEach(t => addTaggingRow(t));
+			}
+		}
+
+        // -------------------- Inisialisasi --------------------
+        window.onload = function() {
+            if (token) {
+                showAdminView();
+                loadData();
+            } else {
+                showLoginView();
+            }
+        };
+
+        function showLoginView() {
+            document.getElementById('loginView').classList.remove('hidden');
+            document.getElementById('adminView').classList.add('hidden');
+        }
+
+        function showAdminView() {
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('adminView').classList.remove('hidden');
+            document.getElementById('adminName').textContent = adminUser || 'Admin';
+        }
+
+        // -------------------- Login --------------------
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errEl = document.getElementById('loginError');
+            const btn = document.getElementById('loginBtn');
+            errEl.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Memproses...';
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'login', username, password })
+                });
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || 'Login gagal');
+
+                token = data.token;
+                adminUser = data.username;
+                localStorage.setItem('pmd_token', token);
+                localStorage.setItem('pmd_user', adminUser);
+
+                showAdminView();
+                loadData();
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-right-to-bracket mr-1"></i> Login';
+            }
+        });
+
+        async function handleLogout() {
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'logout', token })
+                });
+            } catch (e) {}
+            token = '';
+            adminUser = '';
+            localStorage.removeItem('pmd_token');
+            localStorage.removeItem('pmd_user');
+            showLoginView();
+        }
+
+        // -------------------- Load Data --------------------
+        async function loadData() {
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-gray-400">Memuat data...</td></tr>';
+            try {
+                const res = await fetch(API_URL + '?action=read');
+                const rows = await res.json();
+                if (!Array.isArray(rows)) throw new Error(rows.error || 'Gagal memuat data');
+                dataDesa = rows;
+                renderTable();
+                showStatus('ok', 'Data berhasil dimuat (' + rows.length + ' desa)');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-rose-500">Gagal memuat: ${err.message}</td></tr>`;
+                showStatus('error', 'Gagal memuat data: ' + err.message);
+            }
+        }
+
+        function showStatus(type, msg) {
+            const el = document.getElementById('adminStatus');
+            el.textContent = msg;
+            el.className = 'text-xs p-3 rounded-lg ' + (
+                type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                type === 'error' ? 'bg-rose-50 text-rose-600 border border-rose-200' :
+                'bg-amber-50 text-amber-700 border border-amber-200'
+            );
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 4000);
+        }
+		
+		function toStr(v) {
+			if (v === undefined || v === null) return '';
+			return String(v).trim();
+		}
+        // -------------------- Render Tabel --------------------
+        function renderTable() {
+			const tbody = document.getElementById('adminTableBody');
+			const q = toStr(document.getElementById('searchInput').value).toLowerCase();
+			const filtered = dataDesa.filter(d => toStr(d.desa).toLowerCase().includes(q));
+
+			if (filtered.length === 0) {
+				tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-gray-400">Tidak ada data</td></tr>';
+				document.getElementById('tableFooter').textContent = 'Menampilkan 0 desa';
+				return;
+			}
+
+			let html = '';
+			filtered.forEach(d => {
+				const indeks = toStr(d.indeksDesa) || '-';
+				let badge = 'bg-gray-100 text-gray-700';
+				const p = indeks.toLowerCase();
+				if (p.includes('mandiri')) badge = 'bg-emerald-100 text-emerald-700';
+				else if (p.includes('maju')) badge = 'bg-blue-100 text-blue-700';
+				else if (p.includes('berkembang')) badge = 'bg-amber-100 text-amber-700';
+				else if (p.includes('tertinggal')) badge = 'bg-rose-100 text-rose-700';
+
+				html += `
+					<tr class="hover:bg-gray-50 transition">
+						<td class="p-3 font-medium text-gray-900">${toStr(d.desa) || '-'}</td>
+						<td class="p-3">${toStr(d.tahun) || '-'}</td>
+						<td class="p-3">${toStr(d.status) || '-'}</td>
+						<td class="p-3"><span class="px-2 py-0.5 rounded text-xs font-bold ${badge}">${indeks}</span></td>
+						<td class="p-3">${Number(d.pendudukL)||0} / ${Number(d.pendudukP)||0}</td>
+						<td class="p-3 text-amber-600 font-semibold">${Number(d.stuntingTotal)||0}</td>
+						<td class="p-3 text-rose-600 font-semibold">${Number(d.atsTotal)||0}</td>
+						<td class="p-3 text-purple-600 font-semibold">${Number(d.dtsTotal)||0}</td>
+						<td class="p-3">${toStr(d.namaBumdesa) || '-'}</td>
+						<td class="p-3 text-center whitespace-nowrap">
+							<button onclick="openModal('edit', '${escapeAttr(toStr(d.desa))}')"
+								class="text-emerald-600 hover:text-emerald-800 px-2 py-1" title="Edit">
+								<i class="fa-solid fa-pen"></i>
+							</button>
+							<button onclick="openDeleteModal('${escapeAttr(toStr(d.desa))}')"
+								class="text-rose-600 hover:text-rose-800 px-2 py-1" title="Hapus">
+								<i class="fa-solid fa-trash"></i>
+							</button>
+						</td>
+					</tr>`;
+			});
+			tbody.innerHTML = html;
+			document.getElementById('tableFooter').textContent = `Menampilkan ${filtered.length} dari ${dataDesa.length} desa`;
+		}
+
+        function escapeAttr(s) {
+            return String(s).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        // -------------------- Modal CRUD --------------------
+        function openModal(mode, desaName) {
+			const modal = document.getElementById('modalOverlay');
+			const title = document.getElementById('modalTitle');
+			const form = document.getElementById('desaForm');
+			document.getElementById('formError').classList.add('hidden');
+			form.reset();
+			document.getElementById('formMode').value = mode;
+
+			if (mode === 'create') {
+				title.textContent = 'Tambah Desa Baru';
+				document.getElementById('f_desa').readOnly = false;
+				document.getElementById('f_tahun').value = new Date().getFullYear();
+				FORM_FIELDS.forEach(f => {
+					if (f === 'desa' || f === 'status' || f === 'indeksDesa' ||
+						f === 'namaBumdesa' || f === 'statusPemeringkatan' || f === 'taggingJSON') return;
+					const el = document.getElementById('f_' + f);
+					if (el && el.type === 'number') el.value = 0;
+				});
+				populateTaggingRows([]);
+				addTaggingRow({});
+			} else {
+				title.textContent = 'Edit Data Desa';
+				const d = dataDesa.find(x => String(x.desa) === String(desaName));
+				if (!d) return;
+				FORM_FIELDS.forEach(f => {
+					const el = document.getElementById('f_' + f);
+					if (el) el.value = d[f] !== undefined && d[f] !== null ? d[f] : '';
+				});
+				document.getElementById('f_desa').readOnly = true;
+				populateTaggingRows(d.taggingJSON || d.tagging || []);
+			}
+			modal.classList.remove('hidden');
+		}
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.add('hidden');
+        }
+
+        document.getElementById('desaForm').addEventListener('submit', async function(e) {
+			e.preventDefault();
+			const mode = document.getElementById('formMode').value;
+			const errEl = document.getElementById('formError');
+			const btn = document.getElementById('submitBtn');
+			errEl.classList.add('hidden');
+
+			// Kumpulkan data field biasa
+			const data = {};
+			FORM_FIELDS.forEach(f => {
+				if (f === 'taggingJSON') return; // di-handle terpisah
+				const el = document.getElementById('f_' + f);
+				if (!el) return;
+				let val = el.value;
+				if (el.type === 'number') val = val === '' ? 0 : Number(val);
+				data[f] = val;
+			});
+
+			if (!data.desa) {
+				errEl.textContent = 'Nama desa wajib diisi';
+				errEl.classList.remove('hidden');
+				return;
+			}
+
+			// Konversi baris tagging -> JSON string
+			const taggingArr = collectTaggingRows();
+			data.taggingJSON = JSON.stringify(taggingArr);
+
+			btn.disabled = true;
+			btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menyimpan...';
+
+			try {
+				const action = mode === 'create' ? 'create' : 'update';
+				const res = await fetch(API_URL, {
+					method: 'POST',
+					headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+					body: JSON.stringify({ action, token, data })
+				});
+				const result = await res.json();
+				if (!result.ok) throw new Error(result.error || 'Gagal menyimpan');
+
+				closeModal();
+				showStatus('ok', mode === 'create' ? 'Desa berhasil ditambahkan' : 'Data desa berhasil diperbarui');
+				await loadData();
+			} catch (err) {
+				if (String(err.message).toLowerCase().includes('sesi')) {
+					handleLogout();
+					return;
+				}
+				errEl.textContent = err.message;
+				errEl.classList.remove('hidden');
+			} finally {
+				btn.disabled = false;
+				btn.innerHTML = '<i class="fa-solid fa-save mr-1"></i>Simpan';
+			}
+		});
+
+        // -------------------- Hapus --------------------
+        function openDeleteModal(desaName) {
+            deleteTarget = desaName;
+            document.getElementById('deleteDesaName').textContent = desaName;
+            document.getElementById('deleteOverlay').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteOverlay').classList.add('hidden');
+            deleteTarget = '';
+        }
+
+        async function confirmDelete() {
+            if (!deleteTarget) return;
+            const btn = document.getElementById('deleteBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menghapus...';
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'delete', token, desa: deleteTarget })
+                });
+                const result = await res.json();
+                if (!result.ok) throw new Error(result.error || 'Gagal menghapus');
+                closeDeleteModal();
+                showStatus('ok', 'Desa "' + deleteTarget + '" berhasil dihapus');
+                await loadData();
+            } catch (err) {
+                if (String(err.message).toLowerCase().includes('sesi')) {
+                    handleLogout();
+                    return;
+                }
+                showStatus('error', 'Gagal menghapus: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-trash mr-1"></i>Hapus';
+            }
+        }
+    </script>
+</body>
+</html>
